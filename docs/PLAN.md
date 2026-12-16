@@ -129,7 +129,7 @@ Release I: 9 tickets (5 M, 4 S). Release II: 6 (3 M, 2 L, 1 S). Release III: 3 M
 | 11-7 Save as, and the step 10b hint | | S | Built |
 | 11-8 Save file and open file | share sheet, Files app | M | Built; real-device share/download unverified (E8) |
 | 11-9 Open a recording | optional | S | Optional, not built; format 1 is refused |
-| 11-10 Test pack | all four scenarios, damaged and old saves | M | Present; eight expected failures and one pending test |
+| 11-10 Test pack | all four scenarios, damaged and old saves | M | All four round trips and helper-memory continuations pass. Save-envelope memory pending (AER53) |
 | 11-11 Browser tests | | M | Present; mouse/touch run blocked by preview listen EPERM; optional two-tabs notice not built |
 | 11-12 iPad check | by hand, on a real iPad | S | Open — owner-manual on a real iPad |
 | 11-13 Docs | | S | Docs updated; remaining gaps recorded |
