@@ -323,7 +323,7 @@ Difficulty and size as in earlier specs (S under half a day, M about a day). Fil
 | 11-7 | **Save as and the step 10b hint.** Sketch 4; the Replace question; a one-line "Saved" at step 10b. | easy | S | 11-6 | `savedGames.ts`, `statusView.ts` | Built |
 | 11-8 | **Save file and open file.** Share sheet or download; picker and drop; file name rule. | medium | M | 11-2, 11-6 | `src/ui/saveFile.ts` (new) | Built; real-device share/download unverified (E8) |
 | 11-9 | **Open a `format: 1` record** (watch or self-play) and Take over from it. Optional. | easy | S | 11-2 | `restore.ts`, `watchPlay.ts` | Optional, not built; format 1 is refused |
-| 11-10 | **Test pack.** Round trip over all four scenarios, corrupt and old inputs, continuation, fake-timer autosave. | medium | M | 11-2, 11-3, 11-5 | `tests/save-*.test.ts` | Present; eight expected failures and one pending test |
+| 11-10 | **Test pack.** Round trip over all four scenarios, corrupt and old inputs, continuation, fake-timer autosave. | medium | M | 11-2, 11-3, 11-5 | `tests/save-*.test.ts` | All four round trips and helper-memory continuations pass; save-envelope memory pending (AER53) |
 | 11-11 | **Browser tests** (part I list) and the two-tabs notice (optional). | medium | M | 11-6, 11-8 | `tests/e2e/save.spec.ts` | Present; mouse/touch run blocked by preview listen EPERM; optional two-tabs notice not built |
 | 11-12 | **iPad check.** The manual list of part I; measure replay time and fix the constants. | easy | S | 11-8 | notes in this spec | Open — owner-manual on a real iPad |
 | 11-13 | **Docs.** "As built" here, ROADMAP and PROGRESS rows, RULES.md open questions. | easy | S | all | docs; approved timer fix and unit regression exception | Docs updated; remaining gaps recorded |
@@ -623,15 +623,13 @@ unavailable. This ticket must not be described as complete solely because 11-1 t
 
 ## Current integration and remaining verification, 11-10 to 11-13
 
-The targeted save tests retain eight `it.fails` cases (four scenario round trips and
-four continuations) plus one pending AER53 envelope-memory continuation test. Passing
-the test command does not establish the assertions beyond their expected failures.
-AER54 still rejects undefined values in live engine states; save builders fingerprint
-a JSON copy, while replay fingerprints the live result. Full played-game restore and
-continuation are not established. No source change to that boundary is included here.
-The browser save builders omit optional computer memory and restored sessions get a
-fresh browser memory cache; helper export/import alone does not prove identical
-computer continuation (AER53/E5).
+The targeted save tests have one pending AER53 envelope-memory continuation test. The four
+scenario round trips and the four helper-memory continuations pass. AER54 still rejects
+undefined values in live engine states (a live state carries an explicit `soviet: undefined`),
+so the save builders and replay both fingerprint a JSON copy of the state. Exchange and
+end-of-scenario cuts remain unverified. The browser save builders omit optional computer
+memory and restored sessions get a fresh browser memory cache; helper export/import alone
+does not prove identical computer continuation through the save envelope (AER53/E5).
 
 The 11-11 save browser spec is retained unchanged. In this environment the preview
 server cannot listen on `127.0.0.1:4789` (`EPERM`), so neither project's results can be
