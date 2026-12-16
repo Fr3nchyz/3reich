@@ -4,15 +4,16 @@ import { runGame } from "../scripts/selfplay/runner";
 import { replay } from "../src/engine/actions";
 import { newGame } from "../src/engine/game";
 import { fingerprint } from "../src/save/fingerprint";
-import type { SaveFile, JsonObject } from "../src/save/format";
 import { readSave } from "../src/save/validate";
 import { restore } from "../src/save/restore";
 import { createMemoryStore } from "../src/save/memoryStore";
 import { createAutosave, AUTOSAVE_SLOT, bindAutosaveLifecycle } from "../src/ui/autosave";
+import { sessionSave } from "../src/ui/saveFile";
 import { newSession, run } from "../src/ui/session";
 import { ctxFor } from "./helpers";
 
-it.fails.each(SCENARIO_KEYS)("TODO(verify) AER54 spec 11 Parts B/I E3/E4: %s two-seed short-game cuts round trip", async key => {
+// Spec 11 B/I, AER54: sessionSave and replay hash JSON snapshots. Live optional fields can be undefined.
+it.each(SCENARIO_KEYS)("spec 11 Parts B/I E3/E4: %s two-seed short-game cuts round trip", async key => {
   const scenario = SCENARIOS[key];
   for (const seed of [1, 2]) {
     const game = runGame({ scenario: key, seed, turns: 1, verify: false });
@@ -21,11 +22,9 @@ it.fails.each(SCENARIO_KEYS)("TODO(verify) AER54 spec 11 Parts B/I E3/E4: %s two
       const session = newSession(scenario, "axis", seed, false);
       expect(run(session, ...game.actions.slice(0, cut))).toBe(true);
       const state = session.state;
-      const save: SaveFile = { format: 2, app: "3reich", title: key,
-        savedAt: "2026-11-01T00:00:00.000Z", gameVersion: "test", stateVersion: 1,
-        scenario: scenario.id, seed, humanSide: "axis", start: { kind: "new" },
-        actions: JSON.parse(JSON.stringify(session.record)) as JsonObject[], setupActions: game.setupActions,
-        snapshot: JSON.parse(JSON.stringify(state)) as JsonObject, fingerprint: fingerprint(state) };
+      const save = sessionSave(session, "test", { kind: "new" }, new Date(0));
+      expect(save.setupActions).toBe(game.setupActions);
+      expect(save.snapshot).toEqual(state);
       const store = createMemoryStore();
       expect((await store.put("roundtrip", save)).ok).toBe(true);
       const entry = await store.get("roundtrip");
@@ -40,7 +39,7 @@ it.fails.each(SCENARIO_KEYS)("TODO(verify) AER54 spec 11 Parts B/I E3/E4: %s two
       expect(opened.state).toEqual(state);
       expect(fingerprint(opened.state)).toBe(save.fingerprint);
       expect(replay(session.ctx, newGame(scenario, seed), session.record).state).toEqual(state);
-      const reversed = Object.fromEntries(Object.entries(state).reverse());
+      const reversed = Object.fromEntries(Object.entries(save.snapshot).reverse());
       expect(fingerprint(reversed)).toBe(save.fingerprint);
     }
   }
