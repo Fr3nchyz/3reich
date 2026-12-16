@@ -23,7 +23,7 @@ const isAirKind = (u: Pick<Unit, "type">): boolean => u.type === "air" || u.type
 
 /** Where one candidate may go now: air by R23 (sr-air.ts), the rest by the region rules. */
 const destinationsOf = (ctx: GameContext, state: GameState, u: Unit, so: SrSoFar, view: SrView): HexId[] =>
-  isAirKind(u) ? airRedeployReach(ctx, state, state.activeSide, u) : srDestinations(ctx, state, u, so, view);
+  isAirKind(u) ? airRedeployReach(ctx, state, state.activeSide, u, view) : srDestinations(ctx, state, u, so, view);
 
 /** The step that waits for this action. */
 export const SR_STEP = "9e";
@@ -41,7 +41,7 @@ const candidates = (state: GameState): Unit[] =>
 export function hasSrWork(ctx: GameContext, state: GameState): boolean {
   const view = srView(ctx, state);
   const so = soFar(state);
-  return candidates(state).some((u) => destinationsOf(ctx, state, u, so, view).length > 0 || escortOptions(ctx, state, u, view).length > 0);
+  return candidates(state).some((u) => destinationsOf(ctx, state, u, so, view).length > 0 || (!isAirKind(u) && escortOptions(ctx, state, u, view).length > 0));
 }
 
 const listed = new WeakMap<GameState, WeakMap<GameContext, Action[]>>();
@@ -58,7 +58,8 @@ function computeSr(ctx: GameContext, state: GameState): Action[] {
   const view: SrView = srView(ctx, state);
   const so = soFar(state);
   const dests = new Map<string, HexId[]>();
-  for (const u of candidates(state)) {
+  const eligible = candidates(state);
+  for (const u of eligible) {
     const d = destinationsOf(ctx, state, u, so, view);
     if (d.length > 0) dests.set(u.id, d);
   }
@@ -74,8 +75,8 @@ function computeSr(ctx: GameContext, state: GameState): Action[] {
       if (ids.every((id) => dests.get(id)!.includes(to)) && (ids.length === 1 || srProblem(ctx, state, ids, to, so, view) === null)) out.push({ type: "SR_UNITS", side, units: ids, to });
     }
   }
-  // Spec 16 R22: each escort choice carries one counter, even when land actions group a stack.
-  for (const u of candidates(state)) for (const option of escortOptions(ctx, state, u, view))
+  // Spec 16 R22: each escort choice carries one ground counter or Replacement, even when land actions group a stack.
+  for (const u of eligible.filter((unit) => !isAirKind(unit))) for (const option of escortOptions(ctx, state, u, view))
     out.push({ type: "SR_UNITS", side, units: [u.id], ...option });
   return out;
 }
@@ -96,10 +97,13 @@ export function legalSr(ctx: GameContext, state: GameState): Action[] {
 export function applySr(ctx: GameContext, state: GameState, action: Redeploy): ActionResult {
   if (action.side !== state.activeSide) return { ok: false, error: `It is the ${state.activeSide} player turn, not ${action.side}.` };
   if (!Array.isArray(action.units) || action.units.some((id) => typeof id !== "string") || typeof action.to !== "string") return { ok: false, error: "SR_UNITS needs a list of unit ids and a destination hex." };
-  const air = action.units.map((id) => state.units[id]).filter((u): u is Unit => !!u && isAirKind(u));
-  if (air.length > 0 && action.units.length > 1) return { ok: false, error: "An air unit or airbase is redeployed alone, not with other units." };
-  const problem = action.escort !== undefined ? escortProblem(ctx, state, action.units, action.to, action.escort)
-    : air.length === 1 ? airRedeployProblem(ctx, state, action.side, air[0]!, action.to) : srProblem(ctx, state, action.units, action.to, soFar(state));
+  // Spec 16 R23, R22 (AER29): air counters move singly and cannot use the ground Sea Escort action.
+  const air = action.units.map((id) => state.units[id]).find((u) => u && isAirKind(u));
+  if (air && action.units.length > 1) return { ok: false, error: "An air unit or airbase is redeployed alone, not with other units." };
+  if (air && action.escort !== undefined) return { ok: false, error: "Sea Escort is available only to ground units and Replacements." };
+  const problem = air ? airRedeployProblem(ctx, state, action.side, air, action.to)
+    : action.escort !== undefined ? escortProblem(ctx, state, action.units, action.to, action.escort)
+    : srProblem(ctx, state, action.units, action.to, soFar(state));
   if (problem) return { ok: false, error: problem };
   const units = action.units.map((id) => state.units[id]!);
   const rec = srOf(state);

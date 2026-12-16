@@ -38,8 +38,11 @@ function hopReach(ctx: GameContext, state: GameState, unit: Unit, from: HexId, v
 }
 
 /** R20, R23: combine unlimited legal land regions with successive eligible eight-hex base legs. */
-function routes(ctx: GameContext, state: GameState, side: Side, unit: Unit, view: SrView): Set<HexId> {
+function routes(ctx: GameContext, state: GameState, side: Side, unit: Unit, view: SrView): ReadonlySet<HexId> {
+  // R23: only planes can leave the land region by a chain of bases.
+  if (unit.type === "airbase") return srRegion(ctx, state, unit, view);
   const reached = new Set<HexId>();
+  const expanded = new Set<ReadonlySet<HexId>>();
   const queue = [unit.at];
   const bases = airBasesOf(ctx, state, side).filter((h) =>
     baseProblem(ctx, state, unit, h) === null && srHexProblem(ctx, state, view, unit, h) === null &&
@@ -47,21 +50,25 @@ function routes(ctx: GameContext, state: GameState, side: Side, unit: Unit, view
   for (let i = 0; i < queue.length; i++) {
     const at = queue[i]!;
     const region = srRegion(ctx, state, { ...unit, at }, view);
-    for (const h of region) if (!reached.has(h)) { reached.add(h); queue.push(h); }
-    if (unit.type !== "air" || !bases.includes(at)) continue;
+    // srRegion shares the same set for every hex of a connected region.
+    if (!expanded.has(region)) {
+      expanded.add(region);
+      for (const h of region) if (!reached.has(h)) { reached.add(h); queue.push(h); }
+    }
+    if (!bases.includes(at)) continue;
     const hop = hopReach(ctx, state, unit, at, view);
     for (const h of bases) if (hop.has(h) && !reached.has(h)) { reached.add(h); queue.push(h); }
   }
   return reached;
 }
 
-/** R18–R20, R23: pure, unwired query. Airbases use land only; no escort is selected by this API. */
+/** R18–R20, R23: validation for SR_UNITS. Airbases use land only; no escort is selected by this API. */
 export function airRedeployProblem(ctx: GameContext, state: GameState, side: Side, unit: Unit, to: HexId): string | null {
   return problemVia(ctx, state, side, unit, to);
 }
 
 /** `airRedeployProblem`, with the route set optionally shared across destinations (one search for a whole reach query). */
-function problemVia(ctx: GameContext, state: GameState, side: Side, unit: Unit, to: HexId, shared?: { reachable: Set<HexId>; view: SrView }): string | null {
+function problemVia(ctx: GameContext, state: GameState, side: Side, unit: Unit, to: HexId, shared?: { reachable: ReadonlySet<HexId>; view: SrView }): string | null {
   if (unit.type !== "air" && unit.type !== "airbase") return "Choose an air unit or airbase.";
   if (side !== state.activeSide || sideInWar(state, unit.owner) !== side) return "This unit cannot redeploy for this side now.";
   if (srNationOf(state, unit) === null) return "This unit has no redeployment allowance.";
@@ -85,10 +92,12 @@ function problemVia(ctx: GameContext, state: GameState, side: Side, unit: Unit, 
 }
 
 /** R23: legal destinations in hex-id order; queries never move or eliminate counters. */
-export function airRedeployReach(ctx: GameContext, state: GameState, side: Side, unit: Unit): HexId[] {
+export function airRedeployReach(ctx: GameContext, state: GameState, side: Side, unit: Unit, view: SrView = srView(ctx, state, side)): HexId[] {
   if (unit.type !== "air" && unit.type !== "airbase") return [];
   if (side !== state.activeSide || sideInWar(state, unit.owner) !== side) return [];
-  const view = srView(ctx, state, side);
+  // R18, R20: skip the route search for a spent counter or exhausted allowance.
+  const record = srOf(state);
+  if (record.moved.includes(unit.id) || srAllowanceProblem(record.used, srUnitCost(state, [unit]))) return [];
   const shared = { reachable: routes(ctx, state, side, unit, view), view };
   return [...shared.reachable].sort().filter((to) => problemVia(ctx, state, side, unit, to, shared) === null);
 }

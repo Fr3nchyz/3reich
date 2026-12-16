@@ -208,7 +208,7 @@ Each of these needs a short spec first (docs only, size S to M, reviewed), then 
 | 16-14 status | | 16-14a pure slice built (#251); 16-14b wired (action `VACANT_HEX_ATTACK`, not in `legalActions`, computer unchanged). |
 | 16-15 status | | 7k slice built (ground support for the Exploitation attacks); 7l and 7m wait for spec 09's 09-8 and 09-10, 7n for 09-11. |
 | 16-20 status | | Built (#166). |
-| 16-22 status | | 16-22a pure slice built (#267); wiring: In progress (Codex, #358). |
+| 16-22 status | | 16-22a pure slice built (#267). 16-22b engine wiring and action tests built (#358). |
 | Strategic warfare, Murmansk and U.S. boxes | 6.6 | L (a guess; the last section of spec 16 recommends Release 1 and a separate spec, owner's Q6; it will take the next free number, 18, since 17 is now the lost-units spec) |
 | Small items from the PC manual audit: Germany garrisoning an inactive Axis minor (15-7, M), Persia costing the Axis nothing (15-12, S), a Front Option changed within the step (15-13, S: Done (#170, follow-up #173)), Minor-Ally BRPs while inactive (15-9, M); all counted in the row above. The Option per country (audit item 12) stays open: ask Frank | audit, spec 15 | in spec 15 |
 
