@@ -116,8 +116,11 @@ for (const size of [[390, 844], [768, 1024]] as const) {
     await expect(page.locator("p.toast")).toContainText("Russian winter: the Axis may not take the Offensive Option on the Eastern Front this Game Turn.");
     await expect(page.locator("#maptoast")).toContainText("Russian winter");
     await expect(page.locator(".turn")).toContainText("step 3"); // nothing was done
+    // The recording may already hold earlier Eastern attrition choices: count the new line, not the total.
+    const attritionLines = page.locator("ol.log li", { hasText: "choose the Attrition Option on the Eastern Front" });
+    const before = await attritionLines.count();
     await fold.locator("button", { hasText: "Eastern Front: Attrition Option" }).click();
-    await expect(page.locator("ol.log li", { hasText: "choose the Attrition Option on the Eastern Front" })).toHaveCount(1);
+    await expect(attritionLines).toHaveCount(before + 1);
     await expect(fold.locator("button.greyed")).toHaveCount(1); // the East can still be changed (spec 15 R14), so the ban stays shown
     expect(errors).toEqual([]);
   });
