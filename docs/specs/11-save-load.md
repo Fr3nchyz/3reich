@@ -500,20 +500,23 @@ The fallback test also covers an open failure with a null error.
 
 ## As built, 11-10
 
-The tests-only pack attempts two seeds in all four scenarios at setup, early-play
-and short-run cuts through the session record, memory store, validation and restore.
-Those eight scenario/continuation tests are expected failures marked TODO(verify)
-AER54: played states acquire undefined fields that fingerprint rejects as non-JSON.
-Consequently the full cuts and 200-action continuation assertions are not all reached;
-this ticket does not claim round-trip or continuation equivalence is established.
-No source is changed. The plain-word corrupt-input cases and fake-timer autosave of
-real setup actions pass, including hidden-tab flush and exact replay restore.
+All eight former expected failures now run as ordinary tests. The fixtures used
+to hash live states with undefined optional fields, which AER54 rejects. Both
+`sessionSave` and replay hash the JSON snapshot. The tests use that same boundary
+and compare the restored state directly with the live original (B/I, E3/E4).
 
-TODO(verify) AER53 remains: the save envelope uses object records and omits policy
-counters, while the memory helpers use entry arrays and counters. Full continuation
-through envelope memory is a named pending test. Snapshot rescue still needs the
-caller's invariant validator (AER55). Exchange/end-of-scenario cuts and device facts
-remain unverified. No computer-game behavior, fixed-seed hashes or recordings change.
+Each scenario covers two seeds at setup, five actions later and the end of a
+one-turn run. The continuation cases restore after 15 post-setup actions and
+compare choices, states and snapshot hashes for 200 more actions with separately
+exported and imported policy memory (E5). The fake-timer autosave test checks
+hidden-tab flush and exact replay restore.
+
+One test remains pending (TODO(verify) AER53, B/I, E5). Browser saves omit
+`ai`. Its optional format uses records for targets and visits, while the helpers
+use entry arrays and also need `quietSince` and `stallTurn`. These tests do not
+establish continuation through envelope memory. Snapshot rescue still needs the
+caller's invariant validator (AER55). Exchange/end-of-scenario cuts and device
+facts remain unverified.
 
 The rescue test's injected validator compares unknown input structurally with the
 known fresh fixture before returning a copy (AER55); it does not pass untrusted
